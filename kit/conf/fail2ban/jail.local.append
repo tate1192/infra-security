@@ -1,0 +1,47 @@
+# /etc/fail2ban/jail.local sonuna EKLENECEK bolumler.
+#
+# ONEMLI: [DEFAULT] bolumu burada TEKRAR EDILMEZ (configparser hatasi verir).
+# bantime/findtime/maxretry/ignoreip degerleri apply.sh tarafindan mevcut
+# [DEFAULT] bolumunde guncellenir. fail2ban okuma sirasi:
+#   jail.conf -> jail.d/*.conf -> jail.local   (jail.local kazanir)
+
+[nginx-botsearch]
+# Dağıtımla gelen filtre: .env, wp-login, .git, cgi-bin gibi bilinen tarama yolları.
+# 404/403 donen her istek sayilir.
+enabled  = true
+filter   = nginx-botsearch
+port     = http,https
+logpath  = /var/log/nginx/access.log
+maxretry = 2
+findtime = 10m
+bantime  = 1d
+
+[nginx-probe]
+# Kendi filtremiz: botsearch listesinde olmayan /boaform, xmlrpc, sftp-config vb.
+enabled  = true
+filter   = nginx-probe
+port     = http,https
+logpath  = /var/log/nginx/access.log
+maxretry = 2
+findtime = 10m
+bantime  = 2d
+
+[nginx-limit-req]
+# limit_req_zone ile birlikte calisir; nginx "limiting requests" satirlarini sayar.
+enabled  = true
+filter   = nginx-limit-req
+port     = http,https
+logpath  = /var/log/nginx/error.log
+maxretry = 20
+findtime = 1m
+bantime  = 1h
+
+[recidive]
+# Ayni IP tekrar tekrar banlaniyorsa tum portlardan 1 hafta at.
+enabled  = true
+filter   = recidive
+logpath  = /var/log/fail2ban.log
+banaction = iptables-allports
+bantime  = 1w
+findtime = 1d
+maxretry = 3
