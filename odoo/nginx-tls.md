@@ -15,18 +15,26 @@ Odoo kendini http sanır ve üretilen linkler/çerezler bozulur.
 server {
     listen 80;
     server_name <domain>;
+
+    # ACME http-01: bu location 301'den ÖNCE gelmeli, yoksa yenileme kırılır.
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
     location / { return 301 https://$host$request_uri; }
 }
 
 server {
-    listen 443 ssl http2;
+    listen 443 ssl;
+    # nginx >= 1.25.1: http2 ayrı direktif. 1.24 ve öncesinde `listen 443 ssl http2;`
+    http2 on;
     server_name <domain>;
+
+    server_tokens off;
 
     ssl_certificate     /etc/letsencrypt/live/<domain>/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/<domain>/privkey.pem;
     ssl_protocols       TLSv1.2 TLSv1.3;
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    # HSTS'i doğrudan 1 yıl + includeSubDomains ile başlatma; önce düşük max-age.
+    add_header Strict-Transport-Security "max-age=300" always;
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options SAMEORIGIN always;
 
@@ -43,20 +51,38 @@ server {
         proxy_set_header X-Forwarded-Host  $host;
         proxy_redirect off;
     }
+
+    # Odoo 19 bus sadece websocket ile çalışır (/websocket); polling yedeği yok.
+    # Bu blok yoksa bildirim/chat/gerçek-zamanlı güncellemeler sessizce ölür.
+    location /websocket {
+        proxy_pass http://127.0.0.1:8069;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade    $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host       $host;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 720s;
+    }
 }
 ```
+
+`.well-known` dışındaki gizli yolları, bilinen tarama yollarını ve `.env`/`.sql`
+gibi dosyaları 444'e çevirmek için ayrı bir snippet kullanılır (blocklist); o
+snippet her `server{}` bloğuna include edilir ve ACME yolunu asla kapatmaz.
 
 ## Sertifika
 
 ```bash
-certbot --nginx -d <domain> --agree-tos -m <eposta> --redirect   # ilk kurulum
-certbot renew --dry-run                                          # yenileme provası
-systemctl list-timers certbot.timer                              # otomatik yenileme
+certbot certonly --webroot -w /var/www/certbot -d <domain>   # vhost zaten elle yazıldıysa
+certbot renew --dry-run                                      # yenileme provası
+systemctl list-timers certbot.timer                          # otomatik yenileme
 ```
 
 - 80 portu ACME için açık kalır; kapatılırsa `http-01` yenilemesi kırılır (DNS-01'e geçilir).
-- `certbot.timer` mevcut sunucuda aktif; yenileme sonrası nginx reload certbot'un
-  `--deploy-hook`'una bağlı — hook yoksa `systemctl reload nginx` eklenir.
+- `certbot --nginx` vhost'u kendi yazar/bozar: elle yazılmış 443 bloğu varsa
+  `--webroot` tercih edilir. Yenileme sonrası reload `--deploy-hook`'a bağlı;
+  hook yoksa `systemctl reload nginx` eklenir.
 
 ## Denetim
 
@@ -78,3 +104,14 @@ curl -sI https://<domain> | head -5        # HSTS/301 doğru mu
   Odoo tarafındaki `limit_time_real` ile tutarlı olmalı.
 - nginx `root` olarak çalışır; `privkey.pem` izinleri 640 + `ssl-cert` grubu olmalı,
   world-readable bırakmak TLS anahtarını sunucudaki her kullanıcıya açar.
+- **`add_header` mirası**: bir `location` içinde herhangi bir `add_header` yazıldığı
+  an server seviyesindekiler (HSTS, nosniff, X-Frame-Options) o location'da
+  düşer. Güvenlik başlıklarını `include` edilen tek bir snippet'te tut, her
+  location'da tekrar kullan.
+- `listen 443 ssl http2;` nginx 1.25.1+ sürümlerinde deprecated; yeni kural
+  `listen 443 ssl;` + `http2 on;`.
+- HSTS `includeSubDomains` + 1 yıl geri dönüşü zor bir karar: alt alan adları
+  https değilse site kırılır. Önce `max-age=300` ile dene, sonra artır.
+- `/web/login` için `limit_req` (nginx limit_req_zone) yoksa Odoo parola
+  denemeleri yalnız uygulama katmanında yavaşlatılır; fail2ban sadece SSH'ı
+  görüyorsa bu yol açık kalır.
