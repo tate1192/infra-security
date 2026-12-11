@@ -35,7 +35,7 @@ say SSH
 if command -v sshd >/dev/null; then
   T=$(sshd -T 2>/dev/null)
   grep -qi '^passwordauthentication no' <<<"$T" && ok "parola girisi kapali" || bad "PasswordAuthentication yes"
-  grep -qi '^permitrootlogin no\|^permitrootlogin prohibit-password' <<<"$T" && ok "root anahtarla" || warn "PermitRootLogin $(grep -i '^permitrootlogin' <<<"$T" | awk '{print $2}')"
+  grep -qi '^permitrootlogin no\|^permitrootlogin prohibit-password\|^permitrootlogin without-password' <<<"$T" && ok "root anahtarla" || warn "PermitRootLogin $(grep -i '^permitrootlogin' <<<"$T" | awk '{print $2}')"
   grep -iE '^(maxauthtries|logingracetime|port) ' <<<"$T"
 fi
 ls /etc/ssh/sshd_config.d/ 2>/dev/null && ok "sshd drop-in destekli" || warn "sshd_config.d yok -> 18.04 tarzi, dogrudan duzenleme"
