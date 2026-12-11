@@ -32,6 +32,11 @@ Kurallar:
 - Uygulama/Odoo portları **asla `Anywhere`** değil. Yönetici IP'si sabit değilse (mobil,
   CGNAT): portu `127.0.0.1`'e bağla, erişimi SSH tüneli ile ver:
   `ssh -N -L <port>:127.0.0.1:<port> <kullanici>@<sunucu-ip>`
+- **IP her bağlantıda değişiyorsa (ISS dinamik havuz) `from <ip>` kuralı YAZILMAZ.**
+  Sabitlenen adres bir sonraki oturumda eskir: panel erişimi kesilir, fail2ban
+  `ignoreip` yanıltıcı olur. Bu durumda port hiç açılmaz; erişim yalnız tünel ya da
+  ters proxy. Tünel için sshd tarafında `AllowTcpForwarding local` gerekir
+  (`vps/ssh.md`), `no` ise tünel `administratively prohibited` ile düşer.
 - Uygulama `0.0.0.0:<port>` dinliyorsa güvenlik tamamen UFW kuralına bağlıdır. Sunucuya
   ikinci bir arayüz/IP eklenirse kural yanlış arayüzü koruyor olabilir — `ss -tlnp | grep <port>`.
 - 80 açık kalmalı: kapatılırsa ACME `http-01` yenilemesi kırılır (DNS-01'e geçilmedikçe).

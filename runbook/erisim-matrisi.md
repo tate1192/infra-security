@@ -22,7 +22,13 @@ Tünel örneği (localhost portuna erişmek için):
 
 ```bash
 ssh -N -L <port>:127.0.0.1:<port> <kullanici>@<sunucu-ip>
+# tarayıcıda: http://127.0.0.1:<port>
 ```
+
+Yönetici IP'si dinamik (ISS havuzu) ise tabloda `from <ip>` satırı **bulunmaz**: port
+internete kapalı kalır, erişim yalnız tünel/tanımlı ters proxy ile olur. Sabit IP
+kuralı yazıldığında adres bir sonraki oturumda değişir ve panel erişimi sessizce kesilir.
+Kilitlenme kurtarma: sağlayıcı konsolu (VNC/serial) → `fail2ban-client set sshd unbanip <ip>`.
 
 ## Sunucu envanteri
 
