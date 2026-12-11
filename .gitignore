@@ -3,8 +3,13 @@
 *.key
 *.p12
 *.pfx
+*.crt
+*.ovpn
+*.kubeconfig
 id_rsa*
 id_ed25519*
+id_ecdsa*
+id_dsa*
 known_hosts
 authorized_keys
 *.pass
@@ -13,9 +18,19 @@ authorized_keys
 .env
 .env.*
 *credentials*.json
+*client_secret*.json
 *dump*.sql
 *dump*.dump
+*.sql
+*.sql.gz
 *.tar.gz
 *.zip
+*.bak
+*.log
+secrets/
 store/
 filestore/
+# IaC state'i secret taşır
+.terraform/
+*.tfstate
+*.tfstate.*

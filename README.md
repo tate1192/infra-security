@@ -18,12 +18,26 @@ API token, müşteri verisi. Yer tutucu kullanılır: `<sunucu-ip>`, `<yonetici-
 | `vps/ssh.md` | SSH sertleştirme: key-only, root, port, `sshd -T` ile doğrulama |
 | `vps/ufw.md` | UFW varsayılanları ve port kuralları (kim, nereden) |
 | `vps/fail2ban.md` | jail.local: sshd + recidive, ignoreip |
-| `odoo/odoo.conf.example` | Üretim Odoo config şablonu (parolasız) |
-| `odoo/nginx-tls.md` | Ters proxy + TLS + ACME akışı, sertifika yenileme |
+| `odoo/odoo.conf.example` | Üretim Odoo config şablonu (parolasız; yorumlar kendi satırında) |
+| `odoo/nginx-tls.md` | Ters proxy + TLS + websocket + ACME akışı, sertifika yenileme |
 | `odoo/yuzey-denetimi.md` | Odoo'nun dışarıya açtığı yüzey ve kısıt kuralları |
 | `checklists/yeni-vps.md` | Sıfır VPS'i yayına alma listesi |
 | `checklists/yeni-odoo.md` | Yeni Odoo kurulumu/DB'si için güvenlik listesi |
 | `runbook/erisim-matrisi.md` | Erişim matrisi şablonu + periyodik kontrol komutları |
+
+## Nasıl kullanılır
+
+1. İlgili dosyayı kopyala, `<...>` yer tutucularının **hepsini** gerçek değerle değiştir.
+   Yer tutucu bırakılan yapılandırma açılmaz: Odoo config parse hatası verir,
+   `ufw` "Bad source address" der, fail2ban geçersiz `ignoreip` ile jail'i kaldırmaz.
+2. Uygulamadan önce doğrula: `sshd -t`, `nginx -t`, `fail2ban-client -t`.
+3. SSH adımını en sona bırak ve ikinci bir oturum açık tut (kilitlenme riski).
+4. Kapanış: `ss -tlnp` + `ufw status verbose` çıktısındaki her dinleyici
+   `runbook/erisim-matrisi.md` tablosunda karşılığını bulmalı.
+
+Config dosyalarında satır içi yorum kullanılmaz: Odoo config'i ve fail2ban/ini
+dosyaları yalnız satır başındaki `;`/`#` yorumunu atar; `key = value  ; not`
+yazılırsa not değerin parçası olur.
 
 ## Temel kabuller
 
