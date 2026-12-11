@@ -40,8 +40,13 @@ kbdinteractiveauthentication no
    ```
 3. `sshd -t` ile syntax, `systemctl reload ssh`. Mevcut oturumu **kapatma**;
    ikinci terminalden yeniden bağlanıp doğrula.
-4. Ancak ondan sonra parolayı kaldır (`passwd -l` yerine, parola zaten kullanılmıyor —
-   sudo parolası gerekiyorsa `NOPASSWD` politikası bilinçli seçilir).
+4. Parola artık kullanılmıyor: `passwd -l root` ile hesabın parolasını kilitle
+   (parola girilemez hale gelir, anahtar girişi etkilenmez). `sudo` parolası
+   gerekiyorsa `NOPASSWD` politikası bilinçli seçilir; `sudo` kullanıcısının
+   parolasını kilitlemek onun sudo hakkını da bitirir.
+5. İsteğe bağlı sıkılaştırma (kilitlenme riski yok): `AllowGroups ssh-users` ya da
+   `AllowUsers <kullanici>` ile giriş yapabilecek hesapları daralt,
+   `LoginGraceTime 20` ekle. Uygulamadan sonra `sshd -T` ile doğrula.
 
 ## Tuzaklar
 
@@ -51,3 +56,11 @@ kbdinteractiveauthentication no
   oturumda `ufw allow <yeni>` → `reload` → doğrula → `ufw delete allow 22` sırasıyla.
 - `without-password` eski sözdizimi; yeni sshd `prohibit-password` ile aynı anlamda.
   Ubuntu 24.04'te ikisi de kabul edilir; `sshd -T` çıktısındaki gerçek değere bakılır.
+- **Drop-in sırası**: `sshd_config` başındaki `Include sshd_config.d/*.conf` ilk değeri
+  kazandırır; bulut sağlayıcısının `50-cloud-init.conf` dosyası `PasswordAuthentication yes`
+  yazıyorsa alfabetik sırada önce gelen `10-hardening.conf` kazanır. Yine de gerçek
+  değeri `sshd -T` ile doğrula, dosya sırasına güvenme.
+- **`Match` bloğu tuzağı**: sshd `Match` satırından sonra gelen direktifleri yalnız o
+  eşleşme için uygular. Eksik anahtarları dosyanın sonuna ekleyen script, dosya `Match`
+  ile bitiyorsa sertleştirmeyi o bloğun içine yazar (sessizce etkisiz kalır). Yeni
+  satırları ilk `^Match` satırının **üstüne** ekle, sonra `sshd -T` ile kontrol et.

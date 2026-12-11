@@ -5,7 +5,7 @@
 ```
 ufw default deny incoming
 ufw default allow outgoing
-Logging: on (low)
+ufw logging low          # "Logging: on" değil; açık komut
 ```
 
 Kural: **önce hizmeti localhost'a bağla, sonra portu aç.** Uygulama `0.0.0.0`'da
@@ -14,13 +14,18 @@ dinliyorsa UFW tek savunma hattı olur; bir yanlış `ufw allow` doğrudan inter
 ## Tipik kural seti
 
 Sunucuya özel değerler yer tutucu; gerçek IP/port private envanterde.
+Aşağıdaki `<port>`/`<yonetici-ip>` satırı örnektir — ufw yer tutucuyu kabul etmez
+(`ERROR: Bad source address`), kopyalarken gerçek değerle değiştir ya da satırı atla.
 
 ```
 22/tcp    ALLOW IN  Anywhere                 # ssh (key-only + fail2ban)
 80/tcp    ALLOW IN  Anywhere                 # ACME http-01 + http->https
 443/tcp   ALLOW IN  Anywhere                 # ters proxy (https)
-<port>/tcp ALLOW IN <yonetici-ip>            # Odoo/uygulama portu: TEK IP, asla Anywhere
+# örnek: ufw allow from <yonetici-ip> to any port <port> proto tcp
 ```
+
+Not: `ufw allow from <ip>` **port belirtmezse tüm portları** açar; uygulama
+portunu kısıtlarken `to any port <port> proto tcp` ekle.
 
 Kurallar:
 
