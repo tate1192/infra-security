@@ -2,6 +2,9 @@
 
 ## Konfig
 
+- [ ] Baz sürümler: Odoo 19+ ve işletim sistemi Ubuntu 24.04+ / Debian 13+.
+      Altı bu listenin konusu değildir (17/18'e özgü `xmlrpc_*` gibi notlar
+      yalnız "neden yok" açıklamasıdır).
 - [ ] `odoo.conf` izni `640`, sahibi servis kullanıcısı (`stat -c '%a %U:%G'`)
 - [ ] `admin_passwd` tahmin edilemez ve **repoda değil**
 - [ ] `list_db = False`

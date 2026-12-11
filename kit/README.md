@@ -1,11 +1,14 @@
 # VPS Güvenlik Planı
 
-Tek bir VPS'i (Ubuntu/Debian, nginx, fail2ban, ufw) fırsatçı bot trafiğine ve
-kimlik bilgisi hırsızlığına karşı sertleştirmek için katmanlı plan.
-Odoo proxy'si arkasındaki kurulumlar için ek notlar sonda.
+Tek bir VPS'i (Ubuntu 24.04+ / Debian 13+, nginx, fail2ban, ufw) fırsatçı bot
+trafiğine ve kimlik bilgisi hırsızlığına karşı sertleştirmek için katmanlı plan.
+Odoo proxy'si arkasındaki kurulumlar için ek notlar sonda (Odoo 19+).
 
-Yazıldığı tarih: 2026-12-10. Referans ölçüm: tek bir üretim sunucusu
-(Ubuntu 18.04.6, nginx 1.14.0, fail2ban 0.10.2; sunucu kimliği bu repoda yok).
+Yazıldığı tarih: 2026-12-10. Tehdit modeli §1'deki loglar tarihsel referans
+ölçümdür: tek bir eski üretim sunucusu (Ubuntu 18.04.6, nginx 1.14.0,
+fail2ban 0.10.2; sunucu kimliği bu repoda yok). O dönemki tuzakların bir kısmı
+(§5) baz dışı sürümlere özgüdür ve orada "tarihi not" olarak işaretlidir;
+desteklenen hedefler Ubuntu 24.04+ / Debian 13+ ve Odoo 19+'dur.
 
 ## 1. Tehdit modeli (gerçek loglardan)
 
@@ -58,8 +61,8 @@ ile anahtar girişinin çalıştığını doğrula, ikinci bir terminal açık t
 
     README.md                     bu plan
     runbook.md                    olay müdahale + periyodik bakım
-    conf/sshd/00-hardening.conf   sshd sertleştirme (18.04: doğrudan sshd_config'e, 22.04+: drop-in;
-                                  00- öneki: 50-cloud-init.conf gibi dosyaları ezmemek için)
+    conf/sshd/00-hardening.conf   sshd sertleştirme drop-in'i (baz: 00- öneki,
+                                  50-cloud-init.conf'u ezmemek için; Include yoksa legacy fallback)
     conf/fail2ban/jail.local.append   eklenecek jail tanımları (DEFAULT'a dokunmaz)
     conf/fail2ban/filter.d/nginx-probe.conf   tarama kalıbı filtresi
     conf/nginx/conf.d/00-limits.conf          limit_req_zone tanımları
@@ -102,14 +105,17 @@ Referans sunucuda (18 vhost, 662 satır bugünkü access log) kuru prova:
 
 ## 5. Tuzaklar (bu planı yazarken doğrulananlar)
 
-- **fail2ban 0.10.2 okuma sırası**: `jail.conf` -> `jail.d/*.conf` -> `jail.local`.
-  `jail.local` son okunur, yani `jail.d/` içine yazdığın `bantime` EZİLİR.
-  Bu yüzden `[DEFAULT]` değişiklikleri `jail.local` içinde yapılmalı
-  (`apply.sh` bunu idempotent şekilde yapar). Ayrıca aynı dosyada ikinci bir
-  `[DEFAULT]` bölümü configparser hatası verir — append dosyası sadece jail içerir.
-- **Ubuntu 18.04'te `sshd_config.d/` yok** (OpenSSH 8.2+ özelliği). Drop-in
-  dosyası sessizce yok sayılır. 18.04'te `sshd_config` doğrudan düzenlenir;
-  `sshd -T` ile etkin değer doğrulanır.
+- **fail2ban okuma sırası**: `jail.conf` -> `jail.d/*.conf` -> `jail.local`
+  (`jail.d/*.local` en son). `jail.local` geç okunur, yani `jail.d/` içine
+  yazdığın `bantime` EZİLİR. Bu yüzden `[DEFAULT]` değişiklikleri `jail.local`
+  içinde yapılmalı (`apply.sh` bunu idempotent şekilde yapar). Ayrıca aynı
+  dosyada ikinci bir `[DEFAULT]` bölümü configparser hatası verir — append
+  dosyası sadece jail içerir.
+- **Baz sürümlerde `sshd_config.d/` her zaman vardır** (Ubuntu 24.04+ /
+  Debian 13+, OpenSSH 9.x). Tarihi not: 18.04'te drop-in yoktu ve dosya
+  sessizce yok sayılırdı; o yüzden `sshd -T` ile etkin değeri doğrulama hâlâ
+  şart ve `apply.sh`'ta Include yoksa devreye giren legacy fallback yolu
+  yalnız baz dışı sistemler içindir (destek iddiası yok).
 - **Drop-in adı `00-` ile başlar**: sshd ilk bulduğu değeri kullanır, drop-in'ler
   alfabetik okunur. Bulut imajlarındaki `50-cloud-init.conf` (`PasswordAuthentication yes`)
   `99-` ile kurulan dosyayı ezer; sertleştirme yazılmış görünür ama etkin olmaz.
@@ -142,8 +148,11 @@ Referans sunucuda (18 vhost, 662 satır bugünkü access log) kuru prova:
 - **Bazı vhost'larda zaten `location ^~ /.well-known/acme-challenge/` var**; snippet'e
   aynı location'ı koymak "duplicate location" ile `nginx -t`'yi kırar. Snippet bilerek
   ACME location'ı tanımlamaz, sadece `.well-known`'i dışarıda bırakır.
-- **Ubuntu 18.04 = Python 3.6**: `from __future__ import annotations`, `list[str]`,
-  `re.split()` + zero-width lookahead çalışmaz. Araç 3.6 uyumlu yazıldı.
+- **Python baz sürümü 3.12+** (Ubuntu 24.04'te 3.12, Debian 13'te 3.13):
+  modern sözdizimi (`list[str]`, `X | None`) çalışır. `harden_fs.py`'nin
+  type-comment stili ve elle bölüm bölme yaklaşımı tarihi 3.6 dönemi
+  kısıtlarından kalma; yeni kodda modern sözdizimi kullanılabilir, eskisi
+  de baz sürümlerde sorunsuz çalışır.
 - **sshd `Match` bloğu**: `Match` satırından sonra gelen direktifler yalnız o eşleşme
   için geçerlidir. Eksik anahtarları dosya sonuna eklemek, sshd_config `Match` ile
   bitiyorsa sertleştirmeyi tek kullanıcıya yazar (sessizce etkisiz). `harden_fs.py`
@@ -188,4 +197,5 @@ ikinci geçişte dosyaların byte-identical kalması (idempotency).
 Günlük: fail2ban banned sayısı, nginx 5xx, disk (>%85 uyarı).
 Haftalık: `apt list --upgradable`, cert süresi, `lastb | wc -l` trendi.
 Aylık: yedek geri yükleme testi (felaket kurtarma tatbikatı), jail istatistiği.
-Yıllık/planlı: OS EOL takvimi (18.04 Mayıs 2023'te bitti -> taşıma borcu).
+Yıllık/planlı: OS EOL takvimi. Baz altı sürüm (Ubuntu <24.04, Debian <13)
+taşıma borcudur — `audit.sh` bunu FAIL olarak raporlar.

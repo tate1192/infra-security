@@ -168,7 +168,7 @@ do_ssh() {
     # "PasswordAuthentication yes" yaziyorsa 99- ile kurulan dosya ezilir.
     write /etc/ssh/sshd_config.d/00-hardening.conf "$CONF/sshd/00-hardening.conf"
   else
-    echo "  = sshd_config.d desteklenmiyor (OpenSSH < 8.2) -> sshd_config dogrudan duzenlenir"
+    echo "  = Include yok (baz disi sistem) -> legacy fallback: sshd_config dogrudan duzenlenir"
     py sshd-apply --file "$CONF/sshd/00-hardening.conf" --target /etc/ssh/sshd_config
   fi
   echo "  + sshd -t && systemctl reload ssh"

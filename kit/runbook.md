@@ -40,7 +40,7 @@
 
 1. VPS panelinden VNC/konsol aç (planın 5. adımı bu yüzden en sonda).
 2. `vi /etc/ssh/sshd_config` -> `PasswordAuthentication yes` geçici olarak aç,
-   `systemctl restart ssh` (18.04) / `sshd` (22.04+).
+   `systemctl restart ssh` (Ubuntu 24.04+ / Debian 13+ servis adi `ssh`).
 3. `ssh-keygen -lf ~/.ssh/authorized_keys` çıktısını VPS'teki
    `/root/.ssh/authorized_keys` ile karşılaştır; izinler 700/600 olmalı.
 4. Sorun `AllowUsers`/`Match` bloğu ise `sshd -T -C user=root,host=x,addr=1.2.3.4` ile test et.

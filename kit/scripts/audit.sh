@@ -38,7 +38,7 @@ if command -v sshd >/dev/null; then
   grep -qi '^permitrootlogin no\|^permitrootlogin prohibit-password\|^permitrootlogin without-password' <<<"$T" && ok "root anahtarla" || warn "PermitRootLogin $(grep -i '^permitrootlogin' <<<"$T" | awk '{print $2}')"
   grep -iE '^(maxauthtries|logingracetime|port) ' <<<"$T"
 fi
-ls /etc/ssh/sshd_config.d/ 2>/dev/null && ok "sshd drop-in destekli" || warn "sshd_config.d yok -> 18.04 tarzi, dogrudan duzenleme"
+ls /etc/ssh/sshd_config.d/ 2>/dev/null && ok "sshd drop-in destekli" || warn "sshd_config.d yok -> baz disi sistem (Ubuntu <24.04 / Debian <13) ya da eksik Include"
 for h in /root /home/*; do
   f="$h/.ssh/authorized_keys"; [[ -f $f ]] && printf '  %-40s %s anahtar  izin %s\n' "$f" "$(grep -c '^ssh-' "$f")" "$(stat -c %a "$f")"
 done
@@ -88,7 +88,21 @@ if command -v apt-get >/dev/null; then
   [[ ${sec:-0} -gt 0 ]] && bad "$sec guvenlik paketi bekliyor" || ok "guvenlik paketi bekleyen yok"
   echo "  son apt list guncellemesi: $(stat -c %y /var/lib/apt/periodic/update-success-stamp 2>/dev/null || echo 'bilinmiyor')"
 fi
-grep -q '^VERSION_ID="18.04"' /etc/os-release 2>/dev/null && bad "Ubuntu 18.04 EOL (Mayis 2023) - tasima borcu"
+# Baz: Ubuntu 24.04+ / Debian 13+ (bkz. ana README). Alti = destek disi, FAIL.
+case "${ID:-}" in
+  ubuntu)
+    [ "$(printf '24.04\n%s\n' "${VERSION_ID:-0}" | sort -V | head -1)" != "24.04" ] \
+      && bad "Ubuntu ${VERSION_ID:-?} baz alti (<24.04) - tasima borcu" \
+      || ok "Ubuntu ${VERSION_ID:-?} baz surum (>=24.04)" ;;
+  debian)
+    maj=${VERSION_ID%%.*}
+    if [ "${maj:-0}" -lt 13 ] 2>/dev/null; then
+      bad "Debian ${VERSION_ID:-?} baz alti (<13) - tasima borcu"
+    else
+      ok "Debian ${VERSION_ID:-?} baz surum (>=13)"
+    fi ;;
+  *) warn "baz tanimi disinda dagitim: ${ID:-?} ${VERSION_ID:-?}" ;;
+esac
 
 say TLS / SERTIFIKA
 for c in /etc/letsencrypt/live/*/fullchain.pem; do

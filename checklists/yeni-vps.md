@@ -4,6 +4,8 @@ Sırayla; her adımda "doğrulama" komutu çalıştırılmadan sonrakine geçilm
 
 ## 1. İlk giriş (sağlayıcı konsolu veya parola)
 
+- [ ] Baz sürüm doğrulandı (`cat /etc/os-release`): Ubuntu 24.04+ / Debian 13+.
+      Altıysa kurulumu durdur — destek dışı tabana hardening yazılmaz, önce taşı.
 - [ ] `apt update && apt -y upgrade`
 - [ ] Saat dilimi/saat: `timedatectl set-timezone Europe/Istanbul` (log karşılaştırması için
       UTC de kabul; seçilen değer README'ye yazılır)

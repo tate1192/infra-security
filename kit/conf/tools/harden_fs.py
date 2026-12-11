@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Idempotent config transforms for the VPS hardening plan.
 
-Python 3.6 compatible (Ubuntu 18.04 ships 3.6): no PEP 563 future import, no
-PEP 604 unions, no dict ordering assumptions.
+Baseline: Ubuntu 24.04+ / Debian 13+ (Python 3.12+). The type-comment style
+below is a leftover from the Python 3.6 era; modern syntax is fine on the
+baseline and the existing code runs there unchanged.
 
 Every subcommand takes --root so the exact production logic can be rehearsed on a
 copy of /etc (scripts/rehearse.sh) before it touches a live server.
@@ -15,7 +16,7 @@ Subcommands
   fail2ban-append        append the jail sections from a file, once
   fail2ban-log-file      [Definition] logtarget in fail2ban.local -> log file (recidive reads it)
   login-limit-include    add "location = <path> { include login-limit }" to every server block
-  sshd-apply             merge key/value pairs into sshd_config (18.04 has no drop-in)
+  sshd-apply             merge key/value pairs into sshd_config (legacy fallback; baz sistemlerde drop-in)
 """
 from typing import List, Optional
 
@@ -302,8 +303,7 @@ def fail2ban_append(jail_local, append_file):
     src = _read(jail_local) if os.path.exists(jail_local) else ""
     with open(append_file, encoding="utf-8") as fh:
         extra = fh.read()
-    # Split on section headers by hand: re.split() with a zero-width lookahead
-    # raises ValueError on Python 3.6 (Ubuntu 18.04).
+    # Split on section headers by hand (finditer over headers).
     heads = [(m.start(), m.group(1)) for m in re.finditer(r"^\[([^\]]+)\]", extra, flags=re.M)]
     added, replaced = [], []
     for i, (pos, name) in enumerate(heads):

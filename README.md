@@ -26,6 +26,21 @@ API token, müşteri verisi. Yer tutucu kullanılır: `<sunucu-ip>`, `<yonetici-
 | `runbook/erisim-matrisi.md` | Erişim matrisi şablonu + periyodik kontrol komutları |
 | `kit/` | Çalıştırılabilir sertleştirme kiti (audit → rehearse → apply → verify) + daemon config şablonları |
 
+## Baz sürümler
+
+Bu repo yalnız şu tabana göre yazılır ve test edilir; altı destek dışıdır
+(`audit.sh` baz altı sürümü FAIL olarak raporlar):
+
+| Katman | Baz |
+|---|---|
+| İşletim sistemi | Ubuntu 24.04 LTS+ / Debian 13+ |
+| Odoo | 19+ |
+| Türetilen kilit noktalar | Ubuntu 24.04: nginx 1.24, Python 3.12, OpenSSH 9.6 · Debian 13: nginx 1.26, Python 3.13 |
+
+Baz altı sistemde (ör. Ubuntu 22.04, Debian 12) config'ler elle uygulanabilir
+ama davranış garanti edilmez; kit'teki legacy fallback yolları yalnız bu
+durumda devreye girer, destek iddiası taşımaz.
+
 ## Nasıl kullanılır
 
 1. İlgili dosyayı kopyala, `<...>` yer tutucularının **hepsini** gerçek değerle değiştir.

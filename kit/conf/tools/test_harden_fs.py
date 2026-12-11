@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""harden_fs.py icin regresyon testleri (stdlib unittest, Python 3.6+).
+"""harden_fs.py icin regresyon testleri (stdlib unittest, Python 3.12+ baz).
 
 Calistirma:
     python3 -m unittest discover -s kit/conf/tools -p "test_*.py" -v
