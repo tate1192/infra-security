@@ -8,7 +8,7 @@ chk() { # chk "aciklama" kosul_komutu...
   if "$@" >/dev/null 2>&1; then printf 'PASS  %s\n' "$d"; else printf 'FAIL  %s\n' "$d"; f=$((f+1)); fi
 }
 chk "ufw aktif ve default deny"        bash -c 'ufw status verbose | grep -q "Status: active" && ufw status verbose | grep -q "Default: deny (incoming)"'
-chk "10000/tcp kapali"                 bash -c '! ufw status | grep -qE "^10000"'
+chk "10000/tcp kapali (eski Webmin)"     bash -c '! ufw status | grep -qE "^10000"'
 chk "22 limitli veya kisitli"          bash -c 'ufw status | grep -qE "^22/tcp +(LIMIT|ALLOW +[0-9])"'
 chk "ssh parola kapali"                bash -c 'sshd -T | grep -qi "^passwordauthentication no"'
 chk "root parola kapali"               bash -c 'sshd -T | grep -qiE "^permitrootlogin (no|prohibit-password)"'

@@ -69,6 +69,8 @@ do_firewall() {
   run ufw allow 443/tcp
   run ufw limit "$SSH_PORT"/tcp
   [[ $SSH_PORT != 22 ]] && run ufw limit 22/tcp
+  # 10000/tcp (Webmin) eski bir referans sunucudan kalan kural; yeni kurulumda
+  # yoksa hicbir sey yapmaz. Baska bir panel portu aciksa elle kapatilir.
   ufw status | grep -qE '^10000' && run ufw delete allow 10000/tcp
   if [[ -n $ADMIN_IP ]]; then
     if [[ -n $APP_PORT ]]; then
@@ -146,16 +148,27 @@ do_ssh() {
   fi
   echo "  = $KEYS icinde $(grep -cE '(^|[[:space:]])ssh-(rsa|ed25519|dss|ecdsa)[[:space:]]' "$KEYS") anahtar bulundu"
   if grep -qE '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config.d' /etc/ssh/sshd_config; then
-    write /etc/ssh/sshd_config.d/99-hardening.conf "$CONF/sshd/99-hardening.conf"
+    # 00-: sshd ilk degeri kullanir; 50-cloud-init.conf (bulut imajlarinda yaygin)
+    # "PasswordAuthentication yes" yaziyorsa 99- ile kurulan dosya ezilir.
+    write /etc/ssh/sshd_config.d/00-hardening.conf "$CONF/sshd/00-hardening.conf"
   else
     echo "  = sshd_config.d desteklenmiyor (OpenSSH < 8.2) -> sshd_config dogrudan duzenlenir"
-    py sshd-apply --file "$CONF/sshd/99-hardening.conf" --target /etc/ssh/sshd_config
+    py sshd-apply --file "$CONF/sshd/00-hardening.conf" --target /etc/ssh/sshd_config
   fi
   echo "  + sshd -t && systemctl reload ssh"
   if [[ $MODE == apply ]]; then
     sshd -t || { echo "  ! sshd -t BASARISIZ -> cp -a $BACKUP/sshd_config /etc/ssh/sshd_config"; return 1; }
     systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || systemctl restart ssh
-    sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin|maxauthtries)'
+    sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin|maxauthtries|allowtcpforwarding)'
+    # Etkin config'i assert et: config dosyasina yazmak yetmiyor, drop-in ezilebiliyor.
+    if ! sshd -T | grep -qi '^passwordauthentication no'; then
+      echo "  ! ETKIN CONFIG PAROLA KABUL EDIYOR - drop-in ezildi (50-cloud-init.conf?)"
+      echo "    /etc/ssh/sshd_config.d/ altindaki dosyalari ve 'sshd -T' ciktisini kontrol et."
+      return 1
+    fi
+    if ! sshd -T | grep -qiE '^permitrootlogin (no|prohibit-password|without-password)'; then
+      echo "  ! ETKIN CONFIG root parolasina izin veriyor (permitrootlogin)"; return 1
+    fi
     echo "  ! BU OTURUMU KAPATMA; once yeni terminalde anahtarli giris test et."
   fi
 }

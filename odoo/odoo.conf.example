@@ -30,6 +30,11 @@ http_port = 8069
 
 proxy_mode = True
 ; X-Forwarded-* başlıklarını güven (nginx arkasında).
+;
+; XML-RPC/JSON-RPC: Odoo 19'da ayrı bir XML-RPC portu/arayüzü yok, RPC aynı HTTP
+; portundan servis edilir (17/18'de xmlrpc_interface/xmlrpc_port, http_interface/
+; http_port'un alias'ıydı). Yüzeyi kısıtlayan şey http_interface + ters proxy'dir;
+; 19 config'ine xmlrpc_interface yazmak "unknown option" uyarısı verir, etkisi yoktur.
 
 workers = 4
 ; (2 x CPU) + 1 kaba kural.

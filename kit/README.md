@@ -43,7 +43,7 @@ L5'i L1–L4 kurulmadan tek başına kurmak, nginx bouncer'ı olmayan bir kurulu
 | # | Adım | Süre | Risk | Kabul kriteri (verify.sh) |
 |---|---|---|---|---|
 | 1 | L0 denetim: `scripts/audit.sh` | 2 dk | yok (salt-okunur) | Rapor üretildi, açık portlar listelendi |
-| 2 | L1 firewall | 5 dk | düşük | ufw default deny; 10000 kapalı; 22 limitli |
+| 2 | L1 firewall | 5 dk | düşük | ufw default deny; 10000 (eski Webmin) kapalı; SSH portu limitli |
 | 3 | L3 nginx blocklist + default-deny | 10 dk | orta (`nginx -t`) | `nginx -T` içinde `return 444` var, site hâlâ 200 |
 | 4 | L4 fail2ban jails | 10 dk | düşük | Jail list: sshd, nginx-botsearch, nginx-probe, recidive |
 | 5 | L2 SSH key-only | 10 dk | **yüksek** (kilitlenme) | `sshd -T`: passwordauthentication no |
@@ -58,7 +58,8 @@ ile anahtar girişinin çalıştığını doğrula, ikinci bir terminal açık t
 
     README.md                     bu plan
     runbook.md                    olay müdahale + periyodik bakım
-    conf/sshd/99-hardening.conf   sshd sertleştirme (18.04: doğrudan sshd_config'e, 22.04+: drop-in)
+    conf/sshd/00-hardening.conf   sshd sertleştirme (18.04: doğrudan sshd_config'e, 22.04+: drop-in;
+                                  00- öneki: 50-cloud-init.conf gibi dosyaları ezmemek için)
     conf/fail2ban/jail.local.append   eklenecek jail tanımları (DEFAULT'a dokunmaz)
     conf/fail2ban/filter.d/nginx-probe.conf   tarama kalıbı filtresi
     conf/nginx/conf.d/00-limits.conf          limit_req_zone tanımları
@@ -100,6 +101,14 @@ Referans sunucuda (18 vhost, 662 satır bugünkü access log) kuru prova:
 - **Ubuntu 18.04'te `sshd_config.d/` yok** (OpenSSH 8.2+ özelliği). Drop-in
   dosyası sessizce yok sayılır. 18.04'te `sshd_config` doğrudan düzenlenir;
   `sshd -T` ile etkin değer doğrulanır.
+- **Drop-in adı `00-` ile başlar**: sshd ilk bulduğu değeri kullanır, drop-in'ler
+  alfabetik okunur. Bulut imajlarındaki `50-cloud-init.conf` (`PasswordAuthentication yes`)
+  `99-` ile kurulan dosyayı ezer; sertleştirme yazılmış görünür ama etkin olmaz.
+  `apply.sh` bu yüzden hem `00-hardening.conf` kurar hem de sonunda `sshd -T`
+  üzerinden `passwordauthentication no` assert eder.
+- **`AllowTcpForwarding local`**: dokümanların erişim modeli (`ssh -N -L`) buna
+  dayanır; `no` yazılırsa tünel `administratively prohibited` ile düşer. Dinamik
+  (-D) ve ters (-R) tunel yine kapalı kalır.
 - **`default_server` tek olabilir**: yeni 00-default-deny vhost'u eklemeden önce
   eski `sites-available/default` içindeki `default_server` kaldırılmalı, yoksa
   nginx "conflicting server name" / "duplicate default server" uyarır.
@@ -149,7 +158,10 @@ ikinci geçişte dosyaların byte-identical kalması (idempotency).
   nginx logundaki gerçek istemci IP'sini görür (127.0.0.1 değil).
 - `/web/database/manager` ve `list_db = False`, `dbfilter` zorunlu; `/web/login`'e
   `limit_req` (5r/m, burst 3).
-- `xmlrpc_interface = 127.0.0.1` (referans sunucunun logunda dış IP'ye bağlı bir xmlrpc_port görüldü — dışarı açık XML-RPC gereksiz risk).
+- XML-RPC/JSON-RPC ayrı port değil: Odoo 17/18'de `xmlrpc_interface`/`xmlrpc_port`
+  `http_interface`/`http_port` alias'ıydı, Odoo 19'da tamamen kaldırıldı
+  (`grep -n xmlrpc odoo/odoo/tools/config.py` → 0). Yani JSON-RPC yüzeyi HTTP portuyla
+  aynı: korumak için `http_interface = 127.0.0.1` (doküman: `odoo/odoo.conf.example`).
 - Cloudflare kullanılırsa `set_real_ip_from` + `real_ip_header CF-Connecting-IP`,
   aksi halde tüm banlar Cloudflare IP'sine yazılır ve site kapanır.
 

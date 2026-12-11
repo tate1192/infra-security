@@ -2,21 +2,31 @@
 
 ## Etkin yapılandırma (`/etc/fail2ban/jail.local`)
 
+Kanonik değerler `kit/conf/fail2ban/jail.local.append` + `kit/conf/tools/harden_fs.py`
+varsayılanlarıdır; aşağıdaki tablo onları yansıtır. Elle kurulumda bu bloğu
+kopyalarken değerleri kit ile aynı tut, iki kaynak ayrışmasın.
+
 ```ini
 [DEFAULT]
-bantime  = 1h
-findtime = 10m
-maxretry = 4
+bantime  = 1d
+findtime = 1h
+maxretry = 5
 # ignoreip'i MUTLAKA gerçek IP ile doldur: fail2ban yer tutucuyu geçersiz IP sayar
 # ve jail açılmaz. Örnek (kopyalarken yorumdan çıkar):
 # ignoreip = 127.0.0.1/8 ::1 <yonetici-IP>
 
+# sshd kendi değerlerini yazmıyorsa DEFAULT'u miras alır (1d / 1h / 5).
 [sshd]
 enabled  = true
 port     = 22
 backend  = auto
-maxretry = 3
-bantime  = 2h
+
+# Tarama yapan IP: 2 deneme -> 1 gün; tekrarında recidive devralır.
+[nginx-probe]
+enabled  = true
+maxretry = 2
+findtime = 10m
+bantime  = 2d
 
 [recidive]
 enabled  = true

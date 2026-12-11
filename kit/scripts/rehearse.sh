@@ -25,7 +25,7 @@ python3 "$TOOL" stock-default-disable --root "$ROOT"
 python3 "$TOOL" blocklist-include   --root "$ROOT"
 python3 "$TOOL" fail2ban-defaults   --file "$ROOT/etc/fail2ban/jail.local"
 python3 "$TOOL" fail2ban-append     --jail-local "$ROOT/etc/fail2ban/jail.local" --file "$CONF/fail2ban/jail.local.append"
-python3 "$TOOL" sshd-apply          --file "$CONF/sshd/99-hardening.conf" --target "$ROOT/etc/sshd_config"
+python3 "$TOOL" sshd-apply          --file "$CONF/sshd/00-hardening.conf" --target "$ROOT/etc/sshd_config"
 
 echo; echo "=== fail2ban konfig testi (kopya uzerinde) ==="
 mkdir -p "$ROOT/etc/fail2ban/filter.d"

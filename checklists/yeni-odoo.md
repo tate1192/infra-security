@@ -9,6 +9,9 @@
 - [ ] `http_interface = 127.0.0.1` + `http_port = <port>` (arayüz ile port ayrı seçenek;
       `http_port` içine "127.0.0.1:8069" yazılırsa Odoo açılmaz) ya da UFW'de tek IP'ye kısıtlı
 - [ ] `proxy_mode = True` (nginx arkasında) + `X-Forwarded-Proto` başlığı geçiyor
+- [ ] XML-RPC/JSON-RPC ayrı port değil: Odoo 19'da `xmlrpc_interface`/`xmlrpc_port`
+      seçeneği yok (17/18'de `http_interface`/`http_port` alias'ıydı); RPC yüzeyi
+      `http_interface` + ters proxy ile kısıtlanır
 - [ ] `without_demo = True` (üretim DB'sinde demo veri yok)
 - [ ] `data_dir` ayrı disk/bölüm; filestore yedek kapsamında
 

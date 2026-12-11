@@ -64,3 +64,7 @@ kbdinteractiveauthentication no
   eşleşme için uygular. Eksik anahtarları dosyanın sonuna ekleyen script, dosya `Match`
   ile bitiyorsa sertleştirmeyi o bloğun içine yazar (sessizce etkisiz kalır). Yeni
   satırları ilk `^Match` satırının **üstüne** ekle, sonra `sshd -T` ile kontrol et.
+- **`AllowTcpForwarding`**: erişim matrisindeki `ssh -N -L <port>:127.0.0.1:<port>`
+  tüneli bu ayara bağlıdır. `local` bırak (yerelden tünel açılır, `-D`/`-R` kapalı);
+  `no` yazarsan tüm port erişimini ters proxy'ye taşı ve
+  `runbook/erisim-matrisi.md`'deki tünel satırlarını güncelle.

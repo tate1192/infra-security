@@ -30,7 +30,7 @@ class Fixture(unittest.TestCase):
         for sub in ("etc/nginx/sites-enabled", "etc/nginx/sites-available", "etc/fail2ban"):
             os.makedirs(os.path.join(self.root, sub))
         self.sshd = os.path.join(self.root, "etc/sshd_config")
-        self.hardening = os.path.join(self.root, "99-hardening.conf")
+        self.hardening = os.path.join(self.root, "00-hardening.conf")
         with open(self.hardening, "w", encoding="utf-8") as fh:
             fh.write(SSHD_HARDENING)
 
