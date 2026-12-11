@@ -43,7 +43,10 @@ write()   { printf '  > %s  <- %s\n' "$1" "$(basename "$2")"; if [[ $MODE == app
 banner()  { printf '\n### %s\n' "$*"; }
 
 # Gercek SSH portunu oku: 22 varsayip yanlis portu acmak = oturumu kesmek.
-SSH_PORT=$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')
+# NOT: burada `awk ... {print $2; exit}` KULLANILMAZ. `set -o pipefail` + erken
+# cikan tuketici = sshd SIGPIPE (rc=141) alir ve `set -e` betigi ilk satirda,
+# hicbir sey yazdirmadan oldurur. END blogu tum ciktiyi okur, SIGPIPE olmaz.
+SSH_PORT=$(sshd -T 2>/dev/null | awk '/^port /{p=$2} END{if (p != "") print p}')
 SSH_PORT=${SSH_PORT:-22}
 
 if [[ $MODE == apply ]]; then
