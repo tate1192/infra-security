@@ -2,17 +2,46 @@
 ; Üretim şablonu — parola alanları boş bırakılır, servis çalışma zamanında
 ; ortam/secret dosyasından okunmalı ya da dosya izinleri 640 + grup odoo olmalı.
 ; Bu dosya repoya PAROLAYLA girmez.
-admin_passwd = <CHANGE_ME>            ; master password: DB yönetimi; tahmin edilemez, 20+ karakter
-db_host = 127.0.0.1                   ; PostgreSQL asla 0.0.0.0 dinlemez
+;
+; DİKKAT: Odoo config'i ConfigParser ile okur ve SATIR İÇİ yorumu desteklemez.
+; `key = value   ; açıklama` yazılırsa açıklama değerin parçası olur ve Odoo
+; açılmaz ("option list_db: invalid boolean value: 'False   ; ...'").
+; Her açıklama kendi satırında, başında `;` ile durur.
+
+admin_passwd = <CHANGE_ME>
+; master password: DB yönetimi; tahmin edilemez, 20+ karakter.
+
+db_host = 127.0.0.1
+; PostgreSQL asla 0.0.0.0 dinlemez.
 db_port = 5432
 db_user = odoo
 db_password = <CHANGE_ME>
-dbfilter = ^<db>_.*$                   ; host/DB filtresi: yanlış DB'ye düşmeyi engeller
-list_db = False                        ; DB yöneticisi 502 hatası almasın diye her zaman kapalı
-http_port = 127.0.0.1:8069             ; önünde ters proxy var; portu localhost'a bağla
-proxy_mode = True                      ; X-Forwarded-* başlıklarını güven (nginx arkasında)
-workers = 4                            ; (2 x CPU) + 1 kaba kural; cron için ayrı cron workers
+
+dbfilter = ^<db>_.*$
+; Host/DB filtresi: yanlış DB'ye düşmeyi engeller.
+
+list_db = False
+; DB yöneticisi (/web/database/manager) kapalı kalır, DB adları listelenmez.
+
+http_interface = 127.0.0.1
+; Önünde ters proxy var: HTTP'yi yalnız loopback'e bağla.
+; (http_port'a "127.0.0.1:8069" YAZILMAZ; arayüz ve port ayrı seçeneklerdir.)
+http_port = 8069
+
+proxy_mode = True
+; X-Forwarded-* başlıklarını güven (nginx arkasında).
+
+workers = 4
+; (2 x CPU) + 1 kaba kural.
 max_cron_threads = 2
+
+limit_time_cpu = 600
+limit_time_real = 1200
+limit_memory_soft = 2147483648
+limit_memory_hard = 2684354560
+; Worker başına kaynak sınırları (varsayılan: 2048/2560 MB, 60/120 sn).
+; Uzun rapor/export için limit_time_real, nginx proxy_read_timeout ile uyumlu olmalı.
+
 data_dir = /opt/odoo/store
 logfile = /opt/odoo/logs/odoo.log
 log_level = info

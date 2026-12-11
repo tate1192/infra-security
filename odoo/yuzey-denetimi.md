@@ -22,7 +22,7 @@ ss -tlnp | awk 'NR==1 || /LISTEN/'
 # UFW ile çelişki var mı
 ufw status verbose
 # Odoo'nun kendi ayarları (parola satırı gizlenir)
-grep -E '^(db_host|db_port|http_port|list_db|dbfilter|proxy_mode|workers)' /opt/*/odoo.conf
+grep -E '^(db_host|db_port|http_interface|http_port|list_db|dbfilter|proxy_mode|workers)' /opt/*/odoo.conf
 sed -nE 's/^(admin_passwd|db_password)[[:space:]]*=.*/\1 = <redacted>/p' /opt/*/odoo.conf
 # dosya izinleri
 stat -c '%a %U:%G %n' /opt/*/odoo.conf
@@ -35,11 +35,13 @@ sudo -u postgres psql -Atc "select rolname, rolsuper, rolcreatedb, rolcreaterole
 - `list_db = True` üretimde açık kalmış: DB adları dışarıya listelenir. `list_db = False`,
   erişim gerekiyorsa `dbfilter` ile host sabitlenir.
 - Odoo portu `0.0.0.0` dinliyor ve koruma yalnız UFW kuralında → tek katman savunma.
-  Portu `127.0.0.1`'e bağla, ters proxy/tünel kullan.
+  `http_interface = 127.0.0.1` ile portu localhost'a bağla, ters proxy/tünel kullan.
+  (`http_port` yalnız port numarasıdır; "127.0.0.1:8069" yazılırsa Odoo açılmaz.)
 - `admin_passwd` (master password) düz metin: dosya izni `640`, sahibi servis kullanıcısı.
   Repoya/nota yazılmaz.
-- PostgreSQL `pg_hba.conf`: `host all all 127.0.0.1/32 scram-sha-256` dışında satır olmamalı;
-  `trust`/`md5` satırı varsa kaldırılır.
+- PostgreSQL `pg_hba.conf`: `local` satırları `peer`, `127.0.0.1/32` ve `::1/128`
+  satırları `scram-sha-256` olmalı. `trust`/`md5` satırı, `0.0.0.0/0` ya da sunucunun
+  kendi dış IP'sine izin veren `host` satırı varsa kaldırılır.
 - Test/demo DB'leri üretim sunucusunda tutuluyorsa ayrı makineye taşınır: aynı Odoo
   kullanıcısıyla erişilen her DB, üretim verisine giden bir yoldur.
 - `workers`/`max_cron_threads` ayarlanmamışsa tek süreç tüm istekleri taşır; ağır rapor
