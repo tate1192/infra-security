@@ -23,8 +23,11 @@ server {
 
 server {
     listen 443 ssl;
-    # nginx >= 1.25.1: http2 ayrı direktif. 1.24 ve öncesinde `listen 443 ssl http2;`
-    http2 on;
+    # HTTP/2: `http2 on;` yalnız nginx >= 1.25.1'de var. 1.24 ve öncesinde
+    # (Ubuntu 24.04 LTS'in paketi 1.24.0) bu satırı SİL ve üstteki satırı
+    # `listen 443 ssl http2;` yap. Aksi halde `[emerg] unknown directive "http2"`
+    # ile nginx hiç başlamaz.
+    # http2 on;
     server_name <domain>;
 
     server_tokens off;
@@ -108,8 +111,10 @@ curl -sI https://<domain> | head -5        # HSTS/301 doğru mu
   an server seviyesindekiler (HSTS, nosniff, X-Frame-Options) o location'da
   düşer. Güvenlik başlıklarını `include` edilen tek bir snippet'te tut, her
   location'da tekrar kullan.
-- `listen 443 ssl http2;` nginx 1.25.1+ sürümlerinde deprecated; yeni kural
-  `listen 443 ssl;` + `http2 on;`.
+- `listen 443 ssl http2;` 1.25.1+ sürümlerinde deprecated (çalışır, uyarı basar);
+  yeni biçim `listen 443 ssl;` + `http2 on;`. Ters yönde tuzak daha sert: `http2 on;`
+  satırı 1.24 ve öncesinde (Ubuntu 24.04 LTS) hiç yoktur, `nginx -t`
+  `unknown directive "http2"` ile patlar. İskelet bu yüzden satırı yorumlu veriyor.
 - HSTS `includeSubDomains` + 1 yıl geri dönüşü zor bir karar: alt alan adları
   https değilse site kırılır. Önce `max-age=300` ile dene, sonra artır.
 - `/web/login` için `limit_req` (nginx limit_req_zone) yoksa Odoo parola
