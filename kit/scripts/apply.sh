@@ -4,8 +4,8 @@
 #   sudo bash apply.sh                      -> DRY-RUN: sadece ne yapacagini yazar
 #   sudo bash apply.sh --apply              -> hepsini uygular
 #   sudo bash apply.sh --apply --step nginx -> tek katman (firewall|nginx|fail2ban|ssh)
-#   sudo bash apply.sh --admin-ip 88.x.x.x  -> ufw allow from (port icin --app-port)
-#   sudo bash apply.sh --admin-ip IP --app-port 8069 -> yalniz o portu acar
+#   sudo bash apply.sh --admin-ip 88.x.x.x  -> YALNIZ fail2ban ignoreip (ufw kurali yazilmaz)
+#   sudo bash apply.sh --admin-ip IP --app-port 8069 -> ek olarak port kisitli ufw kurali
 #
 # Dosya donusumleri conf/tools/harden_fs.py icinde (idempotent, --root ile test edilebilir).
 # Ayni donusumleri once kopya uzerinde gormek icin: sudo bash rehearse.sh
@@ -23,7 +23,7 @@ while [[ $# -gt 0 ]]; do
     --step) STEP=${2:?}; shift ;;
     --admin-ip) ADMIN_IP=${2:?}; shift ;;
     --app-port) APP_PORT=${2:?}; shift ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^set -Eeuo pipefail/p' "$0" | sed '$d'; exit 0 ;;
     *) echo "bilinmeyen arg: $1"; exit 2 ;;
   esac; shift
 done
@@ -75,14 +75,14 @@ do_firewall() {
   # 10000/tcp (Webmin) eski bir referans sunucudan kalan kural; yeni kurulumda
   # yoksa hicbir sey yapmaz. Baska bir panel portu aciksa elle kapatilir.
   ufw status | grep -qE '^10000' && run ufw delete allow 10000/tcp
-  if [[ -n $ADMIN_IP ]]; then
-    if [[ -n $APP_PORT ]]; then
-      run ufw allow from "$ADMIN_IP" to any port "$APP_PORT" proto tcp
-    else
-      echo "  ! --admin-ip verildi ama --app-port yok: 'ufw allow from $ADMIN_IP' TUM portlari acar."
-      echo "    (port kisitlamak icin: --admin-ip $ADMIN_IP --app-port <port>)"
-      run ufw allow from "$ADMIN_IP"
-    fi
+  # --admin-ip TEK BASINA ufw kurali YAZMAZ: yalniz fail2ban ignoreip'e girer.
+  # Sabit IP + port varsa scoped kural eklenir; IP dinamikse per-IP kural anlamsiz
+  # (bkz. vps/ufw.md), erisim SSH tuneli ya da ters proxy ile verilir.
+  if [[ -n $ADMIN_IP && -n $APP_PORT ]]; then
+    run ufw allow from "$ADMIN_IP" to any port "$APP_PORT" proto tcp
+  elif [[ -n $ADMIN_IP ]]; then
+    echo "  = --admin-ip $ADMIN_IP yalniz fail2ban ignoreip icin kullanildi; ufw kurali yazilmadi"
+    echo "    (port kisitli kural istiyorsan: --admin-ip $ADMIN_IP --app-port <port>)"
   fi
   run ufw --force enable
   if [[ $MODE == apply ]]; then echo; ufw status verbose | sed -n '1,20p'; fi

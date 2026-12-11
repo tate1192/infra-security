@@ -37,6 +37,9 @@ Kurallar:
   `ignoreip` yanıltıcı olur. Bu durumda port hiç açılmaz; erişim yalnız tünel ya da
   ters proxy. Tünel için sshd tarafında `AllowTcpForwarding local` gerekir
   (`vps/ssh.md`), `no` ise tünel `administratively prohibited` ile düşer.
+  Kit de aynı kuralı uygular: `apply.sh --admin-ip <ip>` tek başına ufw kuralı
+  yazmaz, yalnız fail2ban `ignoreip`'e girer; port kısıtlı kural için
+  `--admin-ip <ip> --app-port <port>` gerekir.
 - Uygulama `0.0.0.0:<port>` dinliyorsa güvenlik tamamen UFW kuralına bağlıdır. Sunucuya
   ikinci bir arayüz/IP eklenirse kural yanlış arayüzü koruyor olabilir — `ss -tlnp | grep <port>`.
 - 80 açık kalmalı: kapatılırsa ACME `http-01` yenilemesi kırılır (DNS-01'e geçilmedikçe).
